@@ -1,0 +1,17 @@
+{
+  "name": "social-analytics-dashboard",
+  "version": "1.0.0",
+  "description": "> **Inteligencia Visual para Redes Sociales** - Monitoreo en Vivo sin Recargar la Página",
+  "main": "app.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.3.1"
+  }
+}

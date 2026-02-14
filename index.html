@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Analítica Social - Tiempo Real</title>
+    <meta name="description"
+        content="Dashboard profesional para analítica de redes sociales en tiempo real con visualizaciones dinámicas">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Background Effects -->
+    <div class="background-gradient"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- Main Container -->
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">📊</div>
+                    <div>
+                        <h1>Social Analytics</h1>
+                        <p class="subtitle">Inteligencia en Tiempo Real</p>
+                    </div>
+                </div>
+
+                <div class="account-monitor">
+                    <div class="status-indicator pulse"></div>
+                    <div class="account-info">
+                        <span class="label">Monitoreando</span>
+                        <span class="account-name" id="accountName">@...</span>
+                    </div>
+                    <button class="change-account-btn" id="changeAccountBtn">Cambiar</button>
+                </div>
+
+                <div class="header-stats">
+                    <div class="stat-pill">
+                        <span class="stat-label">Señal</span>
+                        <span class="stat-value strong" id="signalStrength">Strong</span>
+                    </div>
+                    <div class="stat-pill">
+                        <span class="stat-label">Actualizado</span>
+                        <span class="stat-value" id="lastUpdate">Ahora</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <main class="dashboard-grid">
+            <!-- Top KPIs -->
+            <section class="kpi-section">
+                <div class="kpi-card" data-metric="engagement">
+                    <div class="kpi-icon">💬</div>
+                    <div class="kpi-content">
+                        <h3>Engagement Rate</h3>
+                        <div class="kpi-value" id="engagementRate">0%</div>
+                        <div class="kpi-change positive" id="engagementChange">
+                            <span class="arrow">↗</span>
+                            <span>+0%</span>
+                        </div>
+                    </div>
+                    <div class="sparkline" id="engagementSparkline"></div>
+                </div>
+
+                <div class="kpi-card" data-metric="reach">
+                    <div class="kpi-icon">🌍</div>
+                    <div class="kpi-content">
+                        <h3>Alcance Total</h3>
+                        <div class="kpi-value" id="totalReach">0</div>
+                        <div class="kpi-change positive" id="reachChange">
+                            <span class="arrow">↗</span>
+                            <span>+0</span>
+                        </div>
+                    </div>
+                    <div class="sparkline" id="reachSparkline"></div>
+                </div>
+
+                <div class="kpi-card" data-metric="sentiment">
+                    <div class="kpi-icon">😊</div>
+                    <div class="kpi-content">
+                        <h3>Sentimiento</h3>
+                        <div class="kpi-value" id="sentimentScore">0</div>
+                        <div class="kpi-change neutral" id="sentimentChange">
+                            <span class="arrow">→</span>
+                            <span>0%</span>
+                        </div>
+                    </div>
+                    <div class="sentiment-bar" id="sentimentBar"></div>
+                </div>
+
+                <div class="kpi-card" data-metric="velocity">
+                    <div class="kpi-icon">⚡</div>
+                    <div class="kpi-content">
+                        <h3>Velocidad</h3>
+                        <div class="kpi-value" id="postVelocity">0</div>
+                        <div class="kpi-subtitle">posts/hora</div>
+                    </div>
+                    <div class="velocity-indicator" id="velocityIndicator"></div>
+                </div>
+            </section>
+
+            <!-- Recent Posts Stream (MOVED TO TOP) -->
+            <section class="card posts-stream-card">
+                <div class="card-header">
+                    <h2>
+                        <span class="icon">📡</span>
+                        Stream de Posts
+                    </h2>
+                    <div class="stream-controls">
+                        <button class="control-btn" id="pauseBtn">
+                            <span id="pauseIcon">⏸️</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="posts-stream" id="postsStream">
+                    <!-- Dynamic posts -->
+                </div>
+            </section>
+
+            <!-- Activity Timeline -->
+            <section class="card timeline-card">
+                <div class="card-header">
+                    <h2>
+                        <span class="icon">📈</span>
+                        Actividad en Tiempo Real
+                    </h2>
+                    <div class="time-filters">
+                        <button class="time-btn active" data-range="1h">1H</button>
+                        <button class="time-btn" data-range="6h">6H</button>
+                        <button class="time-btn" data-range="24h">24H</button>
+                        <button class="time-btn" data-range="7d">7D</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Trending Topics -->
+            <section class="card trending-card">
+                <div class="card-header">
+                    <h2>
+                        <span class="icon">🔥</span>
+                        Trending Topics
+                    </h2>
+                    <span class="live-badge">LIVE</span>
+                </div>
+                <div class="trending-list" id="trendingList">
+                    <!-- Dynamic content -->
+                </div>
+            </section>
+
+            <!-- Content Analysis -->
+            <section class="card content-analysis-card">
+                <div class="card-header">
+                    <h2>
+                        <span class="icon">🧠</span>
+                        Análisis de Contenido
+                    </h2>
+                </div>
+                <div class="analysis-grid">
+                    <div class="analysis-item">
+                        <h4>Tipo de Contenido</h4>
+                        <div class="content-type-chart" id="contentTypeChart"></div>
+                    </div>
+                    <div class="analysis-item">
+                        <h4>Palabras Clave</h4>
+                        <div class="word-cloud" id="wordCloud"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Engagement Breakdown -->
+            <section class="card engagement-card">
+                <div class="card-header">
+                    <h2>
+                        <span class="icon">💡</span>
+                        Distribución de Engagement
+                    </h2>
+                </div>
+                <div class="engagement-breakdown">
+                    <div class="engagement-item">
+                        <div class="engagement-label">
+                            <span class="emoji">❤️</span>
+                            <span>Likes</span>
+                        </div>
+                        <div class="engagement-bar-container">
+                            <div class="engagement-bar likes" id="likesBar" style="width: 0%"></div>
+                        </div>
+                        <span class="engagement-value" id="likesValue">0</span>
+                    </div>
+                    <div class="engagement-item">
+                        <div class="engagement-label">
+                            <span class="emoji">🔄</span>
+                            <span>Retweets</span>
+                        </div>
+                        <div class="engagement-bar-container">
+                            <div class="engagement-bar retweets" id="retweetsBar" style="width: 0%"></div>
+                        </div>
+                        <span class="engagement-value" id="retweetsValue">0</span>
+                    </div>
+                    <div class="engagement-item">
+                        <div class="engagement-label">
+                            <span class="emoji">💬</span>
+                            <span>Replies</span>
+                        </div>
+                        <div class="engagement-bar-container">
+                            <div class="engagement-bar replies" id="repliesBar" style="width: 0%"></div>
+                        </div>
+                        <span class="engagement-value" id="repliesValue">0</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for Account Change -->
+    <div class="modal" id="accountModal">
+        <div class="modal-content">
+            <h2>Cambiar Cuenta a Monitorear</h2>
+            <p>Ingresa el handle de Twitter/X para iniciar el monitoreo</p>
+            <input type="text" id="accountInput" placeholder="@username" class="account-input">
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="cancelBtn">Cancelar</button>
+                <button class="btn btn-primary" id="confirmBtn">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script defer src="app.js"></script>
+</body>
+
+</html>
