@@ -4,15 +4,18 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000; 
 const DATA_FILE = path.join(__dirname, 'data.json');
 const BEARER_TOKEN = process.env.X_BEARER_TOKEN;
 
-// Monitoring state
-let currentTarget = 'Claudiashein'; // Default to Claudia as requested
+let currentTarget = 'Claudiashein'; 
 let currentInterval = null;
 let currentUserId = null;
 let currentUserData = { name: 'Cargando...', username: '...' };
+
+if (!fs.existsSync(DATA_FILE)) {
+    fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 4));
+}
 
 const MIME_TYPES = {
     '.html': 'text/html',
@@ -25,7 +28,6 @@ const MIME_TYPES = {
     '.svg': 'image/svg+xml',
 };
 
-// --- Twitter Monitoring Logic ---
 async function getUserId(username) {
     try {
         const response = await fetch(`https://api.twitter.com/2/users/by/username/${username}`, {
@@ -45,27 +47,16 @@ async function getUserId(username) {
 async function fetchTweets() {
     if (!currentUserId) {
         currentUserId = await getUserId(currentTarget);
-        if (!currentUserId) {
-            console.log(`⚠️ No se pudo encontrar el ID para @${currentTarget}. El dashboard permanecerá vacío.`);
-            fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 4));
-            return;
-        }
-        console.log(`📡 ID obtenido para @${currentTarget}: ${currentUserId}. Limpiando Dashboard...`);
+        if (!currentUserId) return;
         fs.writeFileSync(DATA_FILE, JSON.stringify([], null, 4));
     }
-
-    console.log(`🔄 Sincronizando datos de @${currentTarget}...`);
 
     try {
         const response = await fetch(`https://api.twitter.com/2/users/${currentUserId}/tweets?max_results=20&tweet.fields=created_at,public_metrics,entities&expansions=attachments.media_keys&media.fields=url,preview_image_url,type,variants`, {
             headers: { 'Authorization': `Bearer ${BEARER_TOKEN}` }
         });
 
-        if (!response.ok) {
-            const err = await response.json();
-            console.error(`❌ Error de X API: ${err.title || err.detail}`);
-            return;
-        }
+        if (!response.ok) return;
         const result = await response.json();
         const tweets = result.data || [];
         const media = result.includes?.media || [];
@@ -81,18 +72,13 @@ async function fetchTweets() {
 
                 if (tweet.attachments && tweet.attachments.media_keys) {
                     const m = media.find(item => item.media_key === tweet.attachments.media_keys[0]);
-
                     if (m) {
                         if (m.type === 'video' || m.type === 'animated_gif') {
                             postType = 'video';
-                            // Obtener el MP4 de mayor bitrate
                             const mp4 = m.variants?.filter(v => v.content_type === 'video/mp4')
-                                .sort((a, b) => (b.bit_rate || 0) - (a.bit_rate || 0))[0];
-
+                                            .sort((a, b) => (b.bit_rate || 0) - (a.bit_rate || 0))[0];
                             let mp4Url = mp4?.url || m.preview_image_url || '';
-                            // Limpiar la URL de parámetros de Twitter que pueden causar problemas
                             if (mp4Url.includes('?')) mp4Url = mp4Url.split('?')[0];
-
                             mediaUrl = mp4Url;
                             previewImage = m.preview_image_url || '';
                         } else {
@@ -124,11 +110,10 @@ async function fetchTweets() {
 
         if (updated) {
             currentData.sort((a, b) => b.timestamp - a.timestamp);
-            fs.writeFileSync(DATA_FILE, JSON.stringify(currentData, null, 4));
-            console.log(`✨ Dashboard actualizado para @${currentTarget}`);
+            fs.writeFileSync(DATA_FILE, JSON.stringify(currentData.slice(0, 100), null, 4));
         }
     } catch (e) {
-        console.error('Error monitoreando X:', e.message);
+        console.error('Error X:', e.message);
     }
 }
 
@@ -136,38 +121,30 @@ function startMonitoring(username) {
     if (currentInterval) clearInterval(currentInterval);
     currentTarget = username.replace('@', '');
     currentUserId = null;
-    console.log(`🚀 Iniciando monitoreo para: @${currentTarget}`);
     fetchTweets();
-    currentInterval = setInterval(fetchTweets, 60000); // Check every minute
+    currentInterval = setInterval(fetchTweets, 60000);
 }
 
-// --- Server Implementation ---
 const server = http.createServer(async (req, res) => {
     const parsedUrl = url.parse(req.url, true);
     let pathname = parsedUrl.pathname;
 
-    // API Endpoint to change account
     if (pathname === '/api/monitor') {
         const username = parsedUrl.query.username;
         if (username) {
             startMonitoring(username);
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: true, account: username }));
+            res.end(JSON.stringify({ success: true }));
             return;
         }
     }
 
-    // API Endpoint to get current config
     if (pathname === '/api/config') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-            currentTarget: `@${currentTarget}`,
-            currentUserData: currentUserData
-        }));
+        res.end(JSON.stringify({ currentTarget: `@${currentTarget}`, currentUserData: currentUserData }));
         return;
     }
 
-    // Static File Serving
     let filePath = '.' + (pathname === '/' ? '/index.html' : pathname);
     const extname = String(path.extname(filePath)).toLowerCase();
     const contentType = MIME_TYPES[extname] || 'application/octet-stream';
@@ -184,7 +161,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-    console.log(`\n🛸 SERVIDOR INTEGRADO ACTIVO`);
-    console.log(`🔗 Ver dashboard en: http://localhost:${PORT}`);
+    console.log(`Port: ${PORT}`);
     startMonitoring(currentTarget);
 });
