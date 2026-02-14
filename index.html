@@ -229,8 +229,23 @@
     <div class="modal" id="accountModal">
         <div class="modal-content">
             <h2>Cambiar Cuenta a Monitorear</h2>
-            <p>Ingresa el handle de Twitter/X para iniciar el monitoreo</p>
+            <p>Selecciona una cuenta popular o ingresa un handle manualmente</p>
+
+            <div class="suggested-accounts">
+                <span class="suggestion-label">Cuentas Sugeridas:</span>
+                <div class="suggestion-grid">
+                    <button class="suggestion-chip" data-handle="realDonaldTrump">🇺🇸 Trump</button>
+                    <button class="suggestion-chip" data-handle="elonmusk">🚀 Elon Musk</button>
+                    <button class="suggestion-chip" data-handle="NASA">📡 NASA</button>
+                    <button class="suggestion-chip" data-handle="SpaceX">🛰️ SpaceX</button>
+                    <button class="suggestion-chip" data-handle="Claudiashein">🇲🇽 Claudia</button>
+                    <button class="suggestion-chip" data-handle="Apple">🍎 Apple</button>
+                </div>
+            </div>
+
+            <p style="margin-top: 15px; font-size: 0.85rem; color: var(--text-secondary);">O escribe cualquier otra:</p>
             <input type="text" id="accountInput" placeholder="@username" class="account-input">
+
             <div class="modal-actions">
                 <button class="btn btn-secondary" id="cancelBtn">Cancelar</button>
                 <button class="btn btn-primary" id="confirmBtn">Confirmar</button>

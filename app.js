@@ -84,9 +84,10 @@ class SocialAnalyticsDashboard {
         });
 
         confirmBtn.addEventListener('click', async () => {
-            const newAccount = accountInput.value.trim();
-            if (newAccount && newAccount.startsWith('@')) {
-                const username = newAccount.replace('@', '');
+            let inputVal = accountInput.value.trim();
+            if (inputVal) {
+                const username = inputVal.replace('@', '');
+                const displayAccount = `@${username}`;
 
                 // UI Feedback
                 confirmBtn.textContent = 'Cambiando...';
@@ -98,20 +99,17 @@ class SocialAnalyticsDashboard {
                     const result = await response.json();
 
                     if (result.success) {
-                        this.currentAccount = newAccount;
-                        accountModal.classList.remove('active');
+                        this.currentAccount = displayAccount;
 
-                        // 2. Clear current view
+                        // 1. Cerrar al instante
+                        accountModal.classList.remove('active');
+                        confirmBtn.textContent = 'Confirmar';
+                        confirmBtn.disabled = false;
+
+                        // 2. Limpiar Dashboard y mostrar carga
                         this.resetDashboard();
                         this.updateAccountDisplay();
-
-                        // 3. Wait a moment for the bot to fetch first batch
-                        console.log('⏳ Esperando datos de la nueva cuenta...');
-                        setTimeout(() => {
-                            this.loadData();
-                            confirmBtn.textContent = 'Confirmar';
-                            confirmBtn.disabled = false;
-                        }, 3000);
+                        this.renderLoadingState();
                     }
                 } catch (error) {
                     console.error('Error sincronizando con el servidor:', error);
@@ -142,6 +140,21 @@ class SocialAnalyticsDashboard {
             });
         });
 
+        // Sugerencias de cuentas
+        const suggestionChips = document.querySelectorAll('.suggestion-chip');
+        suggestionChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const handle = chip.dataset.handle;
+                accountInput.value = handle;
+                // Pequeño feedback visual antes de confirmar automáticamente
+                chip.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    chip.style.transform = '';
+                    confirmBtn.click(); // Disparar el flujo de confirmación normal
+                }, 150);
+            });
+        });
+
         // Cerrar modal al hacer clic fuera
         accountModal.addEventListener('click', (e) => {
             if (e.target === accountModal) {
@@ -157,7 +170,7 @@ class SocialAnalyticsDashboard {
     // ============================================
     async loadData() {
         try {
-            const response = await fetch('data.json');
+            const response = await fetch('/api/data?' + Date.now());
             const newPosts = await response.json();
 
             // Invertir para mostrar de más nuevo a más viejo
@@ -176,18 +189,18 @@ class SocialAnalyticsDashboard {
     }
 
     startRealtimePolling() {
-        console.log('🚀 Sistema de monitoreo en vivo activado...');
+        console.log('🚀 Sistema de monitoreo en tiempo real (3s) activado...');
 
         setInterval(async () => {
             if (this.isStreamPaused) return;
 
             try {
-                const response = await fetch('data.json?' + Date.now()); // Prevent cache
+                const response = await fetch('/api/data?' + Date.now()); // Prevent cache
                 const latestPosts = await response.json();
 
-                // Buscar si hay posts nuevos (basado en el timestamp o un id único)
+                // Buscar si hay posts nuevos (basado en el id único)
                 latestPosts.forEach(post => {
-                    const exists = this.posts.some(p => p.timestamp === post.timestamp);
+                    const exists = this.posts.some(p => p.id === post.id);
                     if (!exists) {
                         console.log('✨ ¡Nuevo post detectado!', post.text.substring(0, 30));
                         this.posts.unshift(post);
@@ -197,9 +210,9 @@ class SocialAnalyticsDashboard {
                     }
                 });
             } catch (error) {
-                console.warn('Esperando actualización de datos...');
+                console.warn('Esperando datos...');
             }
-        }, 5000); // Revisar cada 5 segundos
+        }, 3000); // Revisar cada 3 segundos para mayor fluidez
     }
 
     // El antiguo startRealtimeStream ha sido reemplazado por polling real.
@@ -533,9 +546,38 @@ class SocialAnalyticsDashboard {
         }).join('');
     }
 
+    resetDashboard() {
+        this.posts = [];
+        this.metricsHistory = [];
+        this.trendingHashtags = new Map();
+        this.contentTypes = { text: 0, image: 0, video: 0, link: 0 };
+
+        this.calculateMetrics();
+        this.updateAllVisuals();
+        if (this.activityChart) {
+            this.activityChart.data.labels = [];
+            this.activityChart.data.datasets.forEach(ds => ds.data = []);
+            this.activityChart.update();
+        }
+    }
+
+    renderLoadingState() {
+        const stream = document.getElementById('postsStream');
+        if (!stream) return;
+        stream.innerHTML = `
+            <div style="padding: 5rem 2rem; text-align: center; color: rgba(255,255,255,0.4);">
+                <div class="loader-spinner" style="width: 45px; height: 45px; border: 3px solid rgba(255,255,255,0.05); border-top-color: #667eea; border-radius: 50%; margin: 0 auto 1.5rem; animation: spin 1s linear infinite;"></div>
+                <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.5rem; text-shadow: 0 0 20px rgba(102,126,234,0.3);">Sincronizando con X...</div>
+                <p style="font-size: 0.95rem; opacity: 0.7;">Conectando con la cuenta ${this.currentAccount}</p>
+            </div>
+            <style>
+                @keyframes spin { to { transform: rotate(360deg); } }
+            </style>
+        `;
+    }
+
     // ============================================
     // STREAM DE POSTS - ACTUALIZACIÓN EN VIVO
-    // ============================================
     addPostToStream(post, isNew = false) {
         const stream = document.getElementById('postsStream');
         if (!stream) return;
@@ -875,17 +917,6 @@ class SocialAnalyticsDashboard {
         document.getElementById('accountName').textContent = this.currentAccount;
     }
 
-    resetDashboard() {
-        this.posts = [];
-        this.metricsHistory = [];
-        this.trendingHashtags.clear();
-        this.contentTypes = { text: 0, image: 0, video: 0, link: 0 };
-
-        document.getElementById('postsStream').innerHTML = '<div class="loading-stream">Sincronizando con X...</div>';
-        this.calculateMetrics();
-        this.updateAllVisuals();
-        this.updateChart(true); // Clear chart
-    }
 }
 
 // ============================================
